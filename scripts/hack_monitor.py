@@ -45,6 +45,15 @@ def vandaag() -> str:
     return datetime.now(timezone.utc).date().isoformat()
 
 
+def dagdeel() -> str:
+    """Elke dag kent twee runs: ochtend (voor 12:00 UTC) en avond (daarna)."""
+    return "ochtend" if datetime.now(timezone.utc).hour < 12 else "avond"
+
+
+def slot() -> str:
+    return f"{vandaag()}-{dagdeel()}"
+
+
 def nu_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
@@ -153,13 +162,13 @@ def sorteer(rijen):
 # ---------------------------------------------------------------- subcommando's
 def cmd_plan(a):
     meta = lees_json(a.meta, {}) or {}
-    t = vandaag()
-    onderzoek = a.force == "true" or meta.get("updated_on") != t
-    telegram = a.skip_telegram != "true" and (onderzoek or meta.get("telegram_sent_on") != t)
+    t = slot()
+    onderzoek = a.force == "true" or meta.get("updated_slot") != t
+    telegram = a.skip_telegram != "true" and (onderzoek or meta.get("telegram_sent_slot") != t)
     print(f"research={'true' if onderzoek else 'false'}")
     print(f"telegram={'true' if telegram else 'false'}")
-    log(f"plan: vandaag={t} meta.updated_on={meta.get('updated_on')} "
-        f"meta.telegram_sent_on={meta.get('telegram_sent_on')} -> research={onderzoek} telegram={telegram}")
+    log(f"plan: nu={t} meta.updated_slot={meta.get('updated_slot')} "
+        f"meta.telegram_sent_slot={meta.get('telegram_sent_slot')} -> research={onderzoek} telegram={telegram}")
 
 
 def cmd_index(a):
@@ -204,6 +213,9 @@ def cmd_merge(a):
 
     per_id = {x["id"]: x for x in bestaand}
     nieuw, bijgewerkt = 0, 0
+    # id's die nog in een Telegram-bericht moeten; 'mark' maakt deze lijsten leeg
+    open_nieuw = list(meta.get("telegram_open_nieuw") or [])
+    open_bij = list(meta.get("telegram_open_bijgewerkt") or [])
     for r in binnen:
         doel = per_id.get(r["id"])
         if doel is None:  # misschien hetzelfde incident onder een andere id
@@ -224,10 +236,13 @@ def cmd_merge(a):
                     bijgewerkt += 1
                 if doel.get("toegevoegd") != t:
                     doel["bijgewerkt"] = t
+                if doel["id"] not in open_nieuw and doel["id"] not in open_bij:
+                    open_bij.append(doel["id"])
             continue
         r["toegevoegd"] = t
         r["bijgewerkt"] = None
         per_id[r["id"]] = r
+        open_nieuw.append(r["id"])
         nieuw += 1
 
     resultaat = [x for x in per_id.values() if x["datum"] >= grens]
@@ -252,6 +267,9 @@ def cmd_merge(a):
     meta.update({
         "updated_at": nu_iso(),
         "updated_on": t,
+        "updated_slot": slot(),
+        "telegram_open_nieuw": open_nieuw,
+        "telegram_open_bijgewerkt": open_bij,
         "updated_by": "GitHub Actions + Claude Code (webonderzoek)",
         "total": len(resultaat),
         "new_today": vandaag_nieuw,
@@ -265,12 +283,19 @@ def cmd_merge(a):
 
 
 def maak_bericht(data, meta, site_url, t) -> str:
-    nieuw = [x for x in data if x.get("toegevoegd") == t]
-    bij = [x for x in data if x.get("bijgewerkt") == t and x.get("toegevoegd") != t]
     datum_nl = date.fromisoformat(t).strftime("%d-%m-%Y")
+    if "telegram_open_nieuw" in meta and t == vandaag():
+        # alleen wat nog niet in een eerder bericht stond
+        ids_nieuw, ids_bij = set(meta["telegram_open_nieuw"]), set(meta.get("telegram_open_bijgewerkt") or [])
+        nieuw = [x for x in data if x["id"] in ids_nieuw]
+        bij = [x for x in data if x["id"] in ids_bij]
+        datum_nl += f" ({dagdeel()})"
+    else:
+        nieuw = [x for x in data if x.get("toegevoegd") == t]
+        bij = [x for x in data if x.get("bijgewerkt") == t and x.get("toegevoegd") != t]
     e = html.escape
     if not nieuw and not bij:
-        return (f"<b>Hack Monitor {datum_nl}</b>\nGeen nieuwe incidenten vandaag.\n"
+        return (f"<b>Hack Monitor {datum_nl}</b>\nGeen nieuwe incidenten sinds het vorige bericht.\n"
                 f'<a href="{e(site_url)}">Open de Hack Monitor</a>')
     kritiek = [x for x in nieuw if x["ernst"] == "Kritiek"]
     claims = [x for x in nieuw if x["status"] == "Claim"]
@@ -299,9 +324,15 @@ def maak_bericht(data, meta, site_url, t) -> str:
     return tekst
 
 
-def telegram(token, chat_id, tekst):
-    body = urllib.parse.urlencode({"chat_id": chat_id, "text": tekst, "parse_mode": "HTML",
-                                   "disable_web_page_preview": "true"}).encode()
+def telegram(token, chat_id, tekst, antwoord_op=None):
+    """Verstuurt het bericht, als antwoord op het vorige als dat bekend is. Geeft het bericht-id terug."""
+    velden = {"chat_id": chat_id, "text": tekst, "parse_mode": "HTML",
+              "disable_web_page_preview": "true"}
+    if antwoord_op:
+        # is het vorige bericht verwijderd, dan verstuurt Telegram het gewoon zonder verwijzing
+        velden["reply_parameters"] = json.dumps({"message_id": int(antwoord_op),
+                                                 "allow_sending_without_reply": True})
+    body = urllib.parse.urlencode(velden).encode()
     for poging in range(1, 4):
         try:
             with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", body, timeout=30) as r:
@@ -314,7 +345,7 @@ def telegram(token, chat_id, tekst):
             antwoord = {"ok": False, "description": str(err)}
         if antwoord.get("ok"):
             log("Telegram: verzonden (ok=true)")
-            return
+            return (antwoord.get("result") or {}).get("message_id")
         log(f"Telegram poging {poging} mislukt: {antwoord.get('description')}")
         time.sleep(10 * poging)
     raise SystemExit("Telegram: verzenden mislukt na 3 pogingen")
@@ -331,13 +362,19 @@ def cmd_digest(a):
     token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat:
         raise SystemExit("TELEGRAM_BOT_TOKEN of TELEGRAM_CHAT_ID ontbreekt")
-    telegram(token, chat, tekst)
+    bericht_id = telegram(token, chat, tekst, meta.get("telegram_message_id"))
+    if bericht_id:  # 'mark' legt dit vast, zodat het volgende bericht hiernaar verwijst
+        meta["telegram_message_id"] = bericht_id
+        schrijf_json(a.meta, meta)
 
 
 def cmd_mark(a):
     meta = lees_json(a.meta, {}) or {}
     meta["telegram_sent_on"] = vandaag()
+    meta["telegram_sent_slot"] = slot()
     meta["telegram_sent_at"] = nu_iso()
+    meta["telegram_open_nieuw"] = []
+    meta["telegram_open_bijgewerkt"] = []
     schrijf_json(a.meta, meta)
 
 
@@ -355,11 +392,11 @@ def live_meta(url: str) -> tuple[int | str, dict | None]:
 
 
 def cmd_verify(a):
-    t = a.expect or vandaag()
+    t = a.expect or (lees_json(a.meta, {}) or {}).get("updated_at")
     for poging in range(1, a.tries + 1):
         status, meta = live_meta(a.url)
-        live = meta.get("updated_on") if meta else None
-        log(f"verify poging {poging}/{a.tries}: HTTP {status}, live updated_on={live}, verwacht {t}")
+        live = meta.get("updated_at") if meta else None
+        log(f"verify poging {poging}/{a.tries}: HTTP {status}, live updated_at={live}, verwacht {t}")
         if live == t:
             log(f"verify: live site serveert data van {t} ({meta.get('total')} regels)")
             return
@@ -369,13 +406,13 @@ def cmd_verify(a):
 
 
 def cmd_needdeploy(a):
-    """deploy=true als de live site niet de updated_on van de lokale meta.json toont."""
-    lokaal = (lees_json(a.meta, {}) or {}).get("updated_on")
+    """deploy=true als de live site niet de updated_at van de lokale meta.json toont."""
+    lokaal = (lees_json(a.meta, {}) or {}).get("updated_at")
     status, meta = live_meta(a.url)
-    live = meta.get("updated_on") if meta else None
+    live = meta.get("updated_at") if meta else None
     nodig = live != lokaal
     print(f"deploy={'true' if nodig else 'false'}")
-    log(f"needdeploy: HTTP {status}, live updated_on={live}, lokaal updated_on={lokaal} -> deploy={nodig}")
+    log(f"needdeploy: HTTP {status}, live updated_at={live}, lokaal updated_at={lokaal} -> deploy={nodig}")
 
 
 def main():
@@ -393,7 +430,8 @@ def main():
     s = sub.add_parser("mark"); s.add_argument("--meta", default="data/meta.json")
     s = sub.add_parser("verify"); s.add_argument("--url", required=True)
     s.add_argument("--tries", type=int, default=30); s.add_argument("--wait", type=int, default=20)
-    s.add_argument("--expect", default="", help="verwachte updated_on (standaard: vandaag, UTC)")
+    s.add_argument("--expect", default="", help="verwachte updated_at (standaard: die in de lokale meta.json)")
+    s.add_argument("--meta", default="data/meta.json")
     s = sub.add_parser("needdeploy"); s.add_argument("--url", required=True)
     s.add_argument("--meta", default="data/meta.json")
     a = p.parse_args()

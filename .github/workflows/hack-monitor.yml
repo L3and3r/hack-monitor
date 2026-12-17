@@ -1,18 +1,19 @@
-name: Hack Monitor dagelijks
+name: Hack Monitor (2x per dag)
 
 # Eén workflow doet alles, in vaste volgorde:
 # plan -> onderzoek (Claude Code) -> samenvoegen + valideren -> commit -> Pages deploy
-# -> controleren dat de live site de data van vandaag toont -> Telegram -> vastleggen dat Telegram is verstuurd.
-# Een tweede (vangnet)schema draait later; het plan slaat alles over wat vandaag al gelukt is.
+# -> controleren dat de live site de nieuwste data toont -> Telegram -> vastleggen dat Telegram is verstuurd.
+# Een tweede (vangnet)schema draait later; het plan slaat alles over wat in dit dagdeel al gelukt is.
 
 on:
   schedule:
     - cron: "17 5 * * *"   # 06:17 NL (winter) / 07:17 (zomer)
     - cron: "47 6 * * *"   # vangnet als de eerste run is overgeslagen of mislukt
+    - cron: "47 17 * * *"  # vangnet voor de avondrun; de Pi start de runs om 05:30 en 17:30 NL
   workflow_dispatch:
     inputs:
       force:
-        description: "Opnieuw onderzoeken, ook als dat vandaag al is gebeurd"
+        description: "Opnieuw onderzoeken, ook als dat dit dagdeel al is gebeurd"
         type: boolean
         default: false
       skip_telegram:
@@ -168,7 +169,7 @@ jobs:
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
       - name: Live site controleren
-        run: python3 -I scripts/hack_monitor.py verify --url "${SITE_URL}data/meta.json" --tries 30 --wait 20
+        run: python3 -I scripts/hack_monitor.py verify --url "${SITE_URL}data/meta.json" --meta "$META" --tries 30 --wait 20
       - name: Telegram-digest versturen
         if: needs.plan.outputs.telegram == 'true'
         env:

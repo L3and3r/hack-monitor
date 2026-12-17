@@ -25,6 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 CATEGORIEEN = {"Aanval/datalek", "Crypto", "Kwetsbaarheid"}
 STATUSSEN = {"Bevestigd", "Deels bevestigd", "Claim"}
@@ -45,13 +46,19 @@ def vandaag() -> str:
     return datetime.now(timezone.utc).date().isoformat()
 
 
-def dagdeel() -> str:
-    """Elke dag kent twee runs: ochtend (voor 12:00 UTC) en avond (daarna)."""
-    return "ochtend" if datetime.now(timezone.utc).hour < 12 else "avond"
+def dagdeel() -> tuple[str, str]:
+    """(datum, 'ochtend' of 'avond') in Nederlandse tijd. De Pi start om 05:30 en 17:30; een dagdeel
+    begint 5 minuten daarvoor. GitHub start geplande runs soms uren te laat: zo'n late run valt dan
+    nog in het dagdeel dat al klaar is en wordt overgeslagen."""
+    nl = datetime.now(timezone.utc).astimezone(ZoneInfo("Europe/Amsterdam"))
+    minuut = nl.hour * 60 + nl.minute
+    if minuut < 5 * 60 + 25:
+        return (nl.date() - timedelta(days=1)).isoformat(), "avond"
+    return nl.date().isoformat(), "ochtend" if minuut < 17 * 60 + 25 else "avond"
 
 
 def slot() -> str:
-    return f"{vandaag()}-{dagdeel()}"
+    return "-".join(dagdeel())
 
 
 def nu_iso() -> str:
@@ -289,7 +296,8 @@ def maak_bericht(data, meta, site_url, t) -> str:
         ids_nieuw, ids_bij = set(meta["telegram_open_nieuw"]), set(meta.get("telegram_open_bijgewerkt") or [])
         nieuw = [x for x in data if x["id"] in ids_nieuw]
         bij = [x for x in data if x["id"] in ids_bij]
-        datum_nl += f" ({dagdeel()})"
+        dag, deel = dagdeel()
+        datum_nl = date.fromisoformat(dag).strftime("%d-%m-%Y") + f" ({deel})"
     else:
         nieuw = [x for x in data if x.get("toegevoegd") == t]
         bij = [x for x in data if x.get("bijgewerkt") == t and x.get("toegevoegd") != t]

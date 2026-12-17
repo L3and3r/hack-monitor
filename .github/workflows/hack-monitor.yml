@@ -42,6 +42,8 @@ jobs:
       telegram: ${{ steps.p.outputs.telegram }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}  # nieuwste stand, ook als deze run in de wachtrij stond
       - id: p
         run: |
           python3 -I scripts/hack_monitor.py plan --meta "$META" \
@@ -58,6 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.ref_name }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -113,6 +116,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
       - name: Onderzoeksresultaat ophalen
         if: needs.research.result == 'success'

@@ -8,23 +8,11 @@
  "new_today": 10,
  "updated_today": 2,
  "rejected_today": 0,
- "telegram_sent_on": "2026-12-17",
- "telegram_sent_at": "2026-12-17T04:34:40Z",
+ "telegram_sent_on": "2026-12-18",
+ "telegram_sent_at": "2026-12-18T04:33:26Z",
  "updated_slot": "2026-12-18-ochtend",
- "telegram_open_nieuw": [
-  "2026-12-15-barnes-noble-yotpo",
-  "2026-12-17-emperador-italiaanse-mode",
-  "2026-12-17-booking-com-id-datalek",
-  "2026-12-17-stichtse-vecht-nemesiis",
-  "2026-12-16-nodejs-26-jsonparse-uaf",
-  "2026-12-17-php-vijf-kritieke-lekken",
-  "2026-12-16-barracuda-esg-cve-2026-151754",
-  "2026-12-16-drupal-jsonapi-cve-2026-154269",
-  "2026-12-17-candiru-wechat-zeroclick-android",
-  "2026-12-17-jsdelivr-lowes-webrtc-skimmers"
- ],
- "telegram_open_bijgewerkt": [
-  "2026-12-12-alberta-azur-claim",
-  "2026-12-08-nemesiis-dotnet-iis-rce"
- ]
+ "telegram_open_nieuw": [],
+ "telegram_open_bijgewerkt": [],
+ "telegram_message_id": 1420407,
+ "telegram_sent_slot": "2026-12-18-ochtend"
 }

@@ -9,28 +9,10 @@
  "updated_today": 6,
  "rejected_today": 0,
  "telegram_sent_on": "2026-12-19",
- "telegram_sent_at": "2026-12-19T04:34:30Z",
+ "telegram_sent_at": "2026-12-19T16:33:49Z",
  "updated_slot": "2026-12-19-avond",
- "telegram_open_nieuw": [
-  "2026-12-16-chan-brothers-datalek",
-  "2026-12-06-zuid-korea-openbaar-ministerie-welzijnssite",
-  "2026-12-10-hey-orange-belgium-datalek",
-  "2026-12-17-shelly-cloud-inbraak",
-  "2026-12-03-effico-servicios-qilin",
-  "2026-12-19-evaa-protocol",
-  "2026-12-17-telos-evm-incident",
-  "2026-12-18-govee-home-token-lek",
-  "2026-12-10-frans-ministerie-financien-hack",
-  "2026-12-15-apple-ios-273-macos-updates",
-  "2026-12-08-kubernetes-token-lek-cve-2026-126533",
-  "2026-12-15-winrar-730-fixes",
-  "2026-12-15-asyn-scan-port-thread-pypi",
-  "2026-12-18-com-identiteitsafpersing-cloud"
- ],
- "telegram_open_bijgewerkt": [
-  "2026-12-14-lavarage",
-  "2026-12-08-nemesiis-dotnet-iis-rce"
- ],
- "telegram_message_id": 1421374,
- "telegram_sent_slot": "2026-12-19-ochtend"
+ "telegram_open_nieuw": [],
+ "telegram_open_bijgewerkt": [],
+ "telegram_message_id": 1421836,
+ "telegram_sent_slot": "2026-12-19-avond"
 }

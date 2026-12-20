@@ -8,22 +8,11 @@
  "new_today": 8,
  "updated_today": 1,
  "rejected_today": 0,
- "telegram_sent_on": "2026-12-19",
- "telegram_sent_at": "2026-12-19T16:33:49Z",
+ "telegram_sent_on": "2026-12-20",
+ "telegram_sent_at": "2026-12-20T04:51:31Z",
  "updated_slot": "2026-12-20-ochtend",
- "telegram_open_nieuw": [
-  "2026-12-11-abbott-cancer-diagnostics",
-  "2026-12-15-mondo-convenienza-datalek",
-  "2026-12-05-mooney-h4x0r-laab",
-  "2026-12-16-trend-micro-iis-partnerportaal",
-  "2026-12-07-megalis-bretagne-claim",
-  "2026-12-16-italie-18000-kaarten-betaalverwerkers",
-  "2026-12-18-gala-games-bridge",
-  "2026-12-10-fortimanager-fortianalyzer-cve-2026-149137"
- ],
- "telegram_open_bijgewerkt": [
-  "2026-12-08-nemesiis-dotnet-iis-rce"
- ],
- "telegram_message_id": 1421836,
- "telegram_sent_slot": "2026-12-19-avond"
+ "telegram_open_nieuw": [],
+ "telegram_open_bijgewerkt": [],
+ "telegram_message_id": 1422322,
+ "telegram_sent_slot": "2026-12-20-ochtend"
 }

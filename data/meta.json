@@ -1,18 +1,33 @@
 {
- "updated_at": "2026-12-20T16:38:16Z",
+ "updated_at": "2026-12-21T04:33:26Z",
  "aantal": 333,
  "nieuw": 6,
- "updated_on": "2026-12-20",
+ "updated_on": "2026-12-21",
  "updated_by": "GitHub Actions + Claude Code (webonderzoek)",
- "total": 1496,
- "new_today": 84,
- "updated_today": 11,
+ "total": 1500,
+ "new_today": 12,
+ "updated_today": 1,
  "rejected_today": 0,
  "telegram_sent_on": "2026-12-20",
  "telegram_sent_at": "2026-12-20T16:38:29Z",
- "updated_slot": "2026-12-20-avond",
- "telegram_open_nieuw": [],
- "telegram_open_bijgewerkt": [],
+ "updated_slot": "2026-12-21-ochtend",
+ "telegram_open_nieuw": [
+  "2026-12-03-globe-and-mail-klantgegevens",
+  "2026-12-07-interac-ai-aanval",
+  "2026-12-05-staples-ca-tweede-inbraak",
+  "2026-12-14-velocity-drift-herstelplan",
+  "2026-12-20-kai-finance",
+  "2026-12-17-bfz-exploit",
+  "2026-12-20-gourl-bitcoin-plugin",
+  "2026-12-17-vmware-esxi-io-filter-cve-2026-123910",
+  "2026-12-16-apache-ofbiz-groovy-cve-2026-83542",
+  "2026-12-16-flowise-rce-cve-2026-41268",
+  "2026-12-16-signalk-server-jwt-cve-2026-123807",
+  "2026-12-16-wp-front-end-users-cve-2026-83529"
+ ],
+ "telegram_open_bijgewerkt": [
+  "2026-11-25-1password-github"
+ ],
  "telegram_message_id": 1422647,
  "telegram_sent_slot": "2026-12-20-avond"
 }
